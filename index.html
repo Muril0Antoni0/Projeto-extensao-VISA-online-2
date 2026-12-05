@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang='pt-br'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <title>Visa Londrina - Vigilância Sanitária</title>
+    <!-- Fonte Google: Inter -->
+    <link rel='preconnect' href='https://fonts.googleapis.com'>
+    <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+    <link href='https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+    <!-- Folha de Estilos -->
+    <link rel='stylesheet' href='css/style.css'>
+</head>
+<body>
+
+    <!-- Header / Barra de Navegação Superior -->
+    <header class='topbar'>
+        <div class='brand'>
+            <span class='brand-icon'>🛡️</span>
+            <span class='brand-name'>VISA LONDRINA</span>
+        </div>
+
+        <button class='hamburger' id='btn-menu-mobile' aria-label='Menu de Navegação'>
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <nav class='menu' id='menu-principal'>
+            <a href='#' class='nav-link active' onclick='navegarPara("screen-login")'>LOGIN</a>
+            <a href='#' class='nav-link' onclick='navegarPara("screen-list")'>ESTABELECIMENTOS</a>
+            <a href='#' class='nav-link' onclick='abrirModalSync()'>
+                FILA OFFLINE (<span id='sync-count'>0</span>)
+            </a>
+            <span class='badge-status-online' id='header-conn-badge'>● ONLINE</span>
+            <span class='user-tag hidden' id='header-user-tag'>👤 Ana Santos</span>
+        </nav>
+    </header>
+
+    <!-- Banner de Notificação Offline -->
+    <div id='banner-offline' class='banner-offline hidden'>
+        ⚡ Modo Offline Ativo: Suas vistorias serão salvas localmente no navegador.
+    </div>
+
+    <!-- Conteúdo Principal da Aplicação -->
+    <main class='conteudo-principal'>
+        
+        <!-- ==================== TELA 1: LOGIN ==================== -->
+        <section id='screen-login' class='secao-app active'>
+            <div class='container'>
+                <div class='login-grid'>
+                    <!-- Lado Esquerdo: Apresentação da Prefeitura -->
+                    <div class='login-hero'>
+                        <div class='escudo-box'>🛡️</div>
+                        <h1>Prefeitura Municipal de Londrina</h1>
+                        <h2>Diretoria de Vigilância Sanitária (VISA)</h2>
+                        <p>Sistema Oficial de Fiscalização Sanitária In Loco, Registro de Vistorias e Emissão de Laudos Técnicos.</p>
+                        
+                        <div class='vantagens-lista'>
+                            <div class='item-vantagem'>✓ Checklists sanitários normativos e atualizados</div>
+                            <div class='item-vantagem'>✓ Registro automático de GPS e horário in loco</div>
+                            <div class='item-vantagem'>✓ Captura de fotos e evidências técnicas</div>
+                            <div class='item-vantagem'>✓ Assinatura digital presencial e suporte offline</div>
+                        </div>
+                    </div>
+
+                    <!-- Lado Direito: Formulário de Login -->
+                    <div class='login-box'>
+                        <h3>Acesso de Fiscais</h3>
+                        <p class='subtitulo-login'>Digite seus dados para acessar as rotas de vistoria</p>
+
+                        <form id='form-login' onsubmit='event.preventDefault(); fazerLogin();'>
+                            <div class='campo'>
+                                <label for='username'>USUÁRIO</label>
+                                <input type='text' id='username' class='input-texto' value='ana.santos' placeholder='Seu usuário...' required>
+                            </div>
+
+                            <div class='campo'>
+                                <label for='password'>SENHA</label>
+                                <input type='password' id='password' class='input-texto' value='12345678' placeholder='••••••••' required>
+                            </div>
+
+                            <button type='submit' class='btn btn-primario btn-bloco'>ENTRAR NO SISTEMA</button>
+                        </form>
+
+                        <div class='acesso-rapido'>
+                            <span>Acesso Rápido para Testes:</span>
+                            <div class='botoes-atalho'>
+                                <button class='btn-atalho' onclick='loginRapido("ana.santos", "Agente Sanitário")'>👤 Agente Ana Santos</button>
+                                <button class='btn-atalho' onclick='loginRapido("marcos.lima", "Supervisora")'>📋 Sup. Marcos Lima</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TELA 2: ROTA DE ESTABELECIMENTOS ==================== -->
+        <section id='screen-list' class='secao-app'>
+            <div class='container'>
+                <button class='btn-voltar' onclick='voltarAoLogin()'>❮ Voltar ao Login</button>
+
+                <div class='topo-secao'>
+                    <div>
+                        <h2>Relação de Estabelecimentos da Rota</h2>
+                        <p class='subtitulo-secao'>Selecione o local para iniciar a fiscalização sanitária</p>
+                    </div>
+                    <div class='contador-rota' id='contador-rota-texto'>
+                        4 locais agendados
+                    </div>
+                </div>
+
+                <!-- Barra de Busca -->
+                <div class='barra-busca'>
+                    <span class='icone-busca'>🔍</span>
+                    <input type='text' id='input-busca' class='input-busca' placeholder='Buscar por nome do local, endereço ou categoria...' oninput='filtrarEstabelecimentos()'>
+                </div>
+
+                <!-- Grid de Cards de Estabelecimentos -->
+                <div class='grid-estabelecimentos' id='container-estabelecimentos'>
+                    <!-- Renderizado dinamicamente via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TELA 3: DETALHES E INÍCIO DE VISTORIA ==================== -->
+        <section id='screen-details' class='secao-app'>
+            <div class='container'>
+                <button class='btn-voltar' onclick='navegarPara("screen-list")'>❮ Voltar para a Lista</button>
+
+                <div class='grid-duplo'>
+                    <!-- Coluna da Esquerda: Resumo e Registros Automáticos -->
+                    <div class='coluna'>
+                        <div class='card resumo-card'>
+                            <div class='icone-estabelecimento'>🏠</div>
+                            <div>
+                                <h3 id='det-nome'>Restaurante Bom Sabor</h3>
+                                <p id='det-endereco' class='texto-mutado'>Rua das Flores, 142 — Centro</p>
+                                <div class='tags-resumo'>
+                                    <span class='badge badge-risco-alto' id='det-risco'>Risco Alto</span>
+                                    <span class='badge badge-categoria' id='det-categoria'>Alimentação</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class='card'>
+                            <h4>REGISTRO AUTOMÁTICO DO SISTEMA</h4>
+                            <div class='linha-info'>
+                                <span class='rotulo'>🕒 Horário de Início</span>
+                                <span class='valor destaque-azul' id='det-horario'>15:36</span>
+                            </div>
+                            <div class='linha-info'>
+                                <span class='rotulo'>📅 Data</span>
+                                <span class='valor' id='det-data'>03 de Setembro de 2026</span>
+                            </div>
+                            <div class='linha-info'>
+                                <span class='rotulo'>📍 Localização GPS</span>
+                                <span class='valor tag-gps' id='det-gps'>-23.3103, -51.1628</span>
+                            </div>
+                            <div class='linha-info'>
+                                <span class='rotulo'>👤 Fiscal Responsável</span>
+                                <span class='valor' id='det-fiscal'>Ana Santos — Mat. 47821</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Coluna da Direita: Seleção de Checklist e Início -->
+                    <div class='coluna'>
+                        <div class='card'>
+                            <h4>SELECIONE O TIPO DE CHECKLIST</h4>
+                            <div class='grid-checklists' id='seletor-tipo-checklist'>
+                                <button class='btn-tipo-checklist active' data-type='Alimentos' onclick='selecionarTipoChecklist("Alimentos")'>
+                                    <span class='emoji'>🍽️</span> Alimentos
+                                </button>
+                                <button class='btn-tipo-checklist' data-type='Farmácia' onclick='selecionarTipoChecklist("Farmácia")'>
+                                    <span class='emoji'>💊</span> Farmácia
+                                </button>
+                                <button class='btn-tipo-checklist' data-type='Serviços' onclick='selecionarTipoChecklist("Serviços")'>
+                                    <span class='emoji'>✂️</span> Serviços
+                                </button>
+                                <button class='btn-tipo-checklist' data-type='Hospitalar' onclick='selecionarTipoChecklist("Hospitalar")'>
+                                    <span class='emoji'>🏥</span> Hospitalar
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class='card acao-card'>
+                            <p class='texto-ajuda'>O cronômetro da vistoria começará a contar assim que você clicar no botão abaixo.</p>
+                            <button class='btn btn-primario btn-bloco btn-lg' onclick='iniciarExecucaoChecklist()'>
+                                ▶ INICIAR CHECKLIST DE VISTORIA
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TELA 4: PREENCHIMENTO DO CHECKLIST ==================== -->
+        <section id='screen-checklist' class='secao-app'>
+            <div class='container'>
+                <div class='cabecalho-vistoria'>
+                    <button class='btn-voltar' onclick='confirmarSairChecklist()'>❮ Voltar</button>
+                    <div>
+                        <h2 id='chk-header-nome'>Restaurante Bom Sabor</h2>
+                        <span class='subtitulo-secao'>Preenchimento do Checklist Sanitário</span>
+                    </div>
+                </div>
+
+                <!-- Barra de Progresso Superior -->
+                <div class='caixa-progresso'>
+                    <div class='info-progresso'>
+                        <span id='chk-progress-count'>0/10 itens verificados</span>
+                        <span id='chk-progress-irregular' class='texto-vermelho hidden'>0 irregular</span>
+                        <span id='chk-nivel-risco' class='badge-nivel-risco hidden'>RISCO BAIXO</span>
+                        <span id='chk-progress-percent' class='percentual-progresso'>0%</span>
+                    </div>
+                    <div class='trilho-progresso'>
+                        <div class='preenchimento-progresso' id='chk-progress-fill' style='width: 0%;'></div>
+                    </div>
+                </div>
+
+                <!-- Container Dinâmico dos Itens -->
+                <div id='container-itens-checklist' class='grid-itens-checklist'>
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+
+            <!-- Rodapé Fixo de Ação do Checklist -->
+            <div class='rodape-fixo-checklist'>
+                <div class='container-rodape'>
+                    <button id='btn-finalizar-checklist' class='btn btn-desabilitado btn-bloco btn-lg' onclick='irParaAssinatura()' disabled>
+                        Preencha todos os itens (10 restantes)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TELA 5: ASSINATURA DIGITAL ==================== -->
+        <section id='screen-signature' class='secao-app'>
+            <div class='container'>
+                <button class='btn-voltar' onclick='navegarPara("screen-checklist")'>❮ Voltar ao Checklist</button>
+                <h2>Assinatura Digital e Finalização</h2>
+
+                <div class='grid-duplo'>
+                    <!-- Lado Esquerdo: Estatísticas e Dados do Responsável -->
+                    <div class='coluna'>
+                        <div class='card'>
+                            <h4>RESUMO DA VISTORIA REALIZADA</h4>
+                            <div class='grid-estatisticas'>
+                                <div class='caixa-estatistica'>
+                                    <span class='num-estatistica texto-verde' id='sig-conforme-count'>0</span>
+                                    <span class='rotulo-estatistica'>Conformes</span>
+                                </div>
+                                <div class='caixa-estatistica'>
+                                    <span class='num-estatistica texto-vermelho' id='sig-irregular-count'>0</span>
+                                    <span class='rotulo-estatistica'>Irregulares</span>
+                                </div>
+                                <div class='caixa-estatistica'>
+                                    <span class='num-estatistica texto-azul' id='sig-photos-count'>0</span>
+                                    <span class='rotulo-estatistica'>Evidências</span>
+                                </div>
+                            </div>
+                            <div class='caixa-nivel-risco' id='sig-nivel-risco-box'>
+                                <span class='rotulo-estatistica'>Nível de Irregularidade</span>
+                                <span class='badge-nivel-risco' id='sig-nivel-risco'>SEM IRREGULARIDADES</span>
+                            </div>
+                        </div>
+
+                        <div class='card'>
+                            <h4>DADOS DO RESPONSÁVEL NO LOCAL</h4>
+                            <div class='campo'>
+                                <label for='resp-name'>NOME COMPLETO DO RESPONSÁVEL</label>
+                                <input type='text' id='resp-name' class='input-texto' placeholder='Ex: Carlos Eduardo Silva' required>
+                            </div>
+                            <div class='campo'>
+                                <label for='resp-doc'>DOCUMENTO (CPF OU CNPJ)</label>
+                                <input type='text' id='resp-doc' class='input-texto' placeholder='CPF: 000.000.000-00 ou CNPJ: 00.000.000/0000-00' inputmode='numeric' maxlength='18' autocomplete='off' required oninput='formatarDocumento(this)' onkeypress='return apenasNumeros(event)'>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lado Direito: Canvas de Assinatura -->
+                    <div class='coluna'>
+                        <div class='card'>
+                            <div class='cabecalho-assinatura'>
+                                <h4>ASSINATURA DIGITAL PRESENCIAL</h4>
+                                <button class='btn-texto' onclick='limparCanvasAssinatura()'>🧹 Limpar Campo</button>
+                            </div>
+                            <p class='texto-ajuda'>Assine no campo abaixo com o dedo (touch screen) ou com o mouse:</p>
+
+                            <div class='wrapper-canvas-assinatura'>
+                                <canvas id='signature-pad' width='600' height='200'></canvas>
+                                <div class='placeholder-assinatura' id='sig-placeholder'>Desenhe a assinatura aqui</div>
+                            </div>
+                        </div>
+
+                        <div class='cartao-acao-final'>
+                            <button class='btn btn-primario btn-bloco btn-lg' onclick='concluirProcessoVistoria()'>
+                                🔒 CONCLUIR E GERAR LAUDO OFICIAL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TELA 6: RELATÓRIO OFICIAL DE VISTORIA ==================== -->
+        <section id='screen-report' class='secao-app'>
+            <div class='container'>
+                <div class='acoes-topo-relatorio'>
+                    <button class='btn-voltar' onclick='navegarPara("screen-list")'>❮ Nova Vistoria</button>
+                    <button class='btn btn-secundario' onclick='window.print()'>🖨️ Imprimir / Salvar PDF</button>
+                </div>
+
+                <div class='card cartao-relatorio' id='relatorio-imprimivel'>
+                    <!-- Cabeçalho Oficial -->
+                    <div class='cabecalho-relatorio'>
+                        <div class='brasao'>🛡️</div>
+                        <div>
+                            <h3 class='instituicao'>PREFEITURA MUNICIPAL DE LONDRINA</h3>
+                            <p class='sub-instituicao'>DIRETORIA DE VIGILÂNCIA SANITÁRIA (VISA LONDRINA)</p>
+                            <div class='codigo-protocolo' id='rep-protocol'>PROTOCOLO: #VISA-2026-09482</div>
+                        </div>
+                    </div>
+
+                    <hr class='divisor'>
+
+                    <div class='grid-duplo-relatorio'>
+                        <div class='secao-relatorio'>
+                            <h4 class='titulo-secao-relatorio'>1. IDENTIFICAÇÃO DO ESTABELECIMENTO</h4>
+                            <p><strong>Nome Razão:</strong> <span id='rep-est-name'>Restaurante Bom Sabor</span></p>
+                            <p><strong>Endereço:</strong> <span id='rep-est-address'>Rua das Flores, 142 — Centro</span></p>
+                            <p><strong>Grau de Risco:</strong> <span id='rep-est-risk' class='badge badge-risco-alto'>Risco Alto</span></p>
+                        </div>
+
+                        <div class='secao-relatorio'>
+                            <h4 class='titulo-secao-relatorio'>2. DADOS DA VISTORIA IN LOCO</h4>
+                            <p><strong>Data / Hora:</strong> <span id='rep-datetime'>03/09/2026 15:36</span></p>
+                            <p><strong>Coordenadas GPS:</strong> <span id='rep-gps'>-23.3103, -51.1628</span></p>
+                            <p><strong>Fiscal Responsável:</strong> <span id='rep-agent'>Ana Santos — Mat. 47821</span></p>
+                            <p><strong>Nível de Irregularidade:</strong> <span id='rep-nivel-risco' class='badge-nivel-risco'>SEM IRREGULARIDADES</span></p>
+                            <p><strong>Status do Envio:</strong> <span id='rep-sync-status' class='badge-status-offline'>Salvo Localmente</span></p>
+                        </div>
+                    </div>
+
+                    <div class='secao-relatorio'>
+                        <h4 class='titulo-secao-relatorio'>3. RESULTADO DOS ITENS VERIFICADOS</h4>
+                        <div id='rep-items-list' class='grid-tabela-relatorio'>
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+
+                    <div class='secao-relatorio' id='rep-irregularities-section'>
+                        <h4 class='titulo-secao-relatorio texto-vermelho'>4. REGISTRO DE IRREGULARIDADES E FOTOS</h4>
+                        <div id='rep-evidences-list' class='grid-evidencias-relatorio'>
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+
+                    <div class='secao-relatorio'>
+                        <h4 class='titulo-secao-relatorio'>5. ASSINATURAS E VALIDAÇÃO TÉCNICA</h4>
+                        <div class='grid-assinaturas-relatorio'>
+                            <div class='caixa-assinatura-item'>
+                                <div class='container-imagem-assinatura' id='rep-sig-img-box'>
+                                    <!-- Imagem dinâmica da assinatura -->
+                                </div>
+                                <div class='linha-assinatura'></div>
+                                <p class='nome-signatario' id='rep-resp-name'>Carlos Eduardo Silva</p>
+                                <p class='cargo-signatario'>Responsável pelo Estabelecimento</p>
+                            </div>
+
+                            <div class='caixa-assinatura-item'>
+                                <div class='carimbo-fiscal'>
+                                    🛡️ VISTORIADO<br>VISA LONDRINA
+                                </div>
+                                <div class='linha-assinatura'></div>
+                                <p class='nome-signatario' id='rep-agent-name'>Ana Santos</p>
+                                <p class='cargo-signatario'>Agente Sanitário - Mat. 47821</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL 1: REGISTRAR FOTO / IRREGULARIDADE ==================== -->
+    <div id='modal-irregularity' class='modal-overlay hidden'>
+        <div class='modal-box'>
+            <div class='modal-header'>
+                <h3>📷 Evidência Fotográfica de Irregularidade</h3>
+                <button class='modal-close' type='button' onclick='fecharModalIrregularidade()'>×</button>
+            </div>
+
+            <p id='modal-item-title' class='subtitulo-modal'>Manipuladores com uniforme completo e limpo</p>
+
+            <div class='modal-grid-conteudo'>
+                <!-- Área de Exibição / Câmera -->
+                <div class='caixa-preview-foto'>
+                    <video id='webcam-video' autoplay playsinline class='webcam-video hidden'></video>
+                    <img id='modal-photo-img' class='foto-capturada hidden' alt='Evidência Fotográfica'>
+                    
+                    <div id='modal-photo-placeholder' class='conteudo-placeholder-foto'>
+                        <span class='icone-camera-grande'>📷</span>
+                        <span class='texto-placeholder'>Sem foto anexada</span>
+                    </div>
+                </div>
+
+                <!-- Painel de Controles -->
+                <div class='painel-controles-modal'>
+                    <div class='botoes-camera'>
+                        <button class='btn btn-outline' id='btn-toggle-camera' onclick='abrirStreamCamera()'>
+                            📷 Abrir Câmera
+                        </button>
+                        <button class='btn btn-outline' onclick='acionarUploadGaleria()'>
+                            🖼️ Galeria
+                        </button>
+                        <input type='file' id='input-gallery-file' accept='image/*' class='hidden' onchange='processarUploadGaleria(event)'>
+                    </div>
+
+                    <div class='presets-fotos'>
+                        <span class='rotulo-preset'>Condição da irregularidade (obrigatório):</span>
+                        <div class='chips-preset' id='chips-motivo-irregular'>
+                            <button type='button' class='chip chip-motivo' data-motivo='higiene' onclick='selecionarMotivoIrregularidade("higiene")'>🧼 Falta de Higiene</button>
+                            <button type='button' class='chip chip-motivo' data-motivo='vencido' onclick='selecionarMotivoIrregularidade("vencido")'>⚠️ Produto Vencido</button>
+                            <button type='button' class='chip chip-motivo' data-motivo='estrutura' onclick='selecionarMotivoIrregularidade("estrutura")'>🏗️ Rachadura / Mofo</button>
+                        </div>
+                        <p class='texto-ajuda' style='margin-top:8px;'>Selecione uma condição para confirmar a marcação como irregular.</p>
+                    </div>
+
+                    <div class='campo'>
+                        <label for='modal-obs-text'>OBSERVAÇÃO TÉCNICA</label>
+                        <textarea id='modal-obs-text' class='input-texto' rows='3' placeholder='Descreva a irregularidade encontrada durante a vistoria...'></textarea>
+                    </div>
+
+                    <button class='btn btn-primario btn-bloco' onclick='salvarIrregularidade()'>
+                        💾 SALVAR REGISTRO
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: FILA OFFLINE ==================== -->
+    <div id='modal-sync-queue' class='modal-overlay hidden'>
+        <div class='modal-box modal-sm'>
+            <div class='modal-header'>
+                <h3>📦 Fila de Sincronização Offline</h3>
+                <button class='modal-close' type='button' onclick='fecharModalSync()'>×</button>
+            </div>
+
+            <p class='texto-ajuda'>Vistorias salvas localmente no navegador (aguardando banco de dados):</p>
+
+            <div id='sync-queue-list' class='lista-sync'>
+                <!-- Renderizado via JS -->
+            </div>
+
+            <div style='margin-top: 15px;'>
+                <button class='btn btn-secundario btn-bloco' onclick='sincronizarDadosOffline()'>
+                    💾 REGISTROS SALVOS LOCALMENTE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé Principal -->
+    <footer class='footer'>
+        <div class='footer-content'>
+            <p>Prefeitura Municipal de Londrina • Diretoria de Vigilância Sanitária</p>
+            <p class='direitos'>Sistema Web de Fiscalização • Desenvolvido para Fiscais e Agentes Sanitários</p>
+        </div>
+    </footer>
+
+    <!-- Script Principal JS -->
+    <script src='js/app.js'></script>
+</body>
+</html>
